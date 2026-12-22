@@ -254,16 +254,21 @@ def count_and_measure_hairs(thresh: np.ndarray, microns_per_pixel: float):
         thickness_px = min(bw, bh)
         thickness_um = thickness_px * microns_per_pixel
 
-        # Makul saç kalınlığı filtresi (10-200 µm baz alınır, orijinal varsayım
-        # ~0.45 µm/piksel gibi çok yüksek çözünürlüklü görüntüler için ayarlanmıştı).
-        # Damga (2x2cm) ile kalibrasyonda çözünürlük çok daha kaba olabiliyor
-        # (ör. ~50+ µm/piksel) - bu durumda bulanıklık/JPEG sıkıştırması yüzünden
-        # tek bir kıl piksel bazında birkaç piksel kalınlığında görünüyor ve sabit
-        # 200µm tavanını her zaman aşıyor, sonuç olarak TÜM saçlar elenip "0 saç"
-        # çıkıyordu. Üst sınırı çözünürlüğe göre esnetiyoruz ki kaba çözünürlükte
-        # de makul kalınlıktaki kıllar (birkaç piksel) elenmesin; gürültü/gölge gibi
-        # çok büyük bloklar yine de area/aspect_ratio filtrelerinden elenir.
-        max_thickness_um = max(200.0, microns_per_pixel * 6)
+        # Makul saç kalınlığı filtresi.
+        # ESKİ HATA: tavan max(200, mpp*6) idi. Gerçek insan saçı biyolojik olarak
+        # ~50-120 µm aralığındadır (en kalın/Asya tipi saçlarda bile pratikte
+        # ~120 µm'yi nadiren aşar) - 200µm sabit tavanı bu sınırın çok üzerinde
+        # kalıp, bitişik kıl/doku bölgelerinin morfolojik "close" işlemiyle TEK bir
+        # kontura birleşmesinden doğan yapay (gerçek olmayan) geniş blokların da
+        # "saç" olarak sayılmasına izin veriyordu - bu da ortalama kalınlığı
+        # biyolojik olarak imkansız şekilde şişiriyordu (ör. ort. 102µm, maks.
+        # 198µm - gerçekte byle bir ortalama/maksimum mumkun degil).
+        # DÜZELTME: tavanı gerçekçi biyolojik üst sınıra (150µm - dokümante edilen
+        # en kalın saç tiplerine bile pay bırakan, ama 198µm gibi birleşik-blok
+        # artefaktlarını eleyen bir değer) sabitliyoruz. Ölçeklenen terim yalnızca
+        # mpp bu sınırı tek pikselde bile aşacak kadar kaba olduğunda (çok nadir,
+        # çok uzaktan/düşük çözünürlüklü foto) devreye girip "0 saç" sonucunu önler.
+        max_thickness_um = max(150.0, microns_per_pixel * 2)
         if thickness_um < 10 or thickness_um > max_thickness_um:
             continue
 
