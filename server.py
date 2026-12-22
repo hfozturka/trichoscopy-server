@@ -489,10 +489,23 @@ async def analyze(
             area_cm2 = (real_size_mm / 10.0) ** 2  # damga gerçek fiziksel boyutuna göre alan (cm²) - ONEMLI: sabit 1cm² varsayimi yogunlugu yanlis hesapliyordu
             roi = (square['x'], square['y'], square['w'], square['h'])
         else:
-            # Damga bulunamadı - varsayılan kalibrasyon kullan
-            microns_per_pixel = 0.45  # önceki kalibrasyon değeri
+            # Damga bulunamadı - varsayılan kalibrasyon kullan.
+            # ESKİ HATA: microns_per_pixel sabit 0.45 olarak birakilip area_cm2 bu
+            # değerle GÖRÜNTÜNÜN TAMAMININ piksel boyutundan hesaplaniyordu. 0.45
+            # µm/piksel, eski dermatoskop-loop kurulumu icin (görüntü zaten alt-
+            # milimetrelik bir alani gosteriyordu) kalibre edilmisti. Telefonla
+            # cekilen, damgasi tespit edilemeyen normal fotograflarda bu varsayim
+            # görüntünün gercekte birkac santimetreyi kapladigi gercegini yok sayip
+            # alani binlerce kat kucuk hesapliyor, bu da hair_per_cm2'yi (ör.
+            # 46000+/cm², gercekci aralik ~100-300/cm²) ayni oranda sisiriyordu.
+            # DUZELTME: damga tespit edilemediginde de, arayuzdeki talimata uyup
+            # kullanicinin yaklasik real_size_mm (varsayilan 2x2cm) genisliginde
+            # bir alani kadraja aldigini varsayiyoruz - tipki damga tespit
+            # edildiginde alanin piksel sayisindan BAGIMSIZ, damganin GERCEK
+            # fiziksel boyutundan hesaplanmasi gibi (satir 489 ile ayni mantik).
+            microns_per_pixel = (real_size_mm * 1000) / max(w, h)
             calibration_method = "varsayılan"
-            area_cm2 = (w * microns_per_pixel / 10000) * (h * microns_per_pixel / 10000)
+            area_cm2 = (real_size_mm / 10.0) ** 2
             roi = None
 
         # 2. Saç segmentasyonu
